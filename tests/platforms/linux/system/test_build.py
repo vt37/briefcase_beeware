@@ -6,7 +6,6 @@ from unittest import mock
 
 import pytest
 
-from briefcase.console import Console
 from briefcase.exceptions import BriefcaseCommandError
 from briefcase.platforms.linux.system import LinuxSystemBuildCommand
 
@@ -14,9 +13,9 @@ from ....utils import create_file
 
 
 @pytest.fixture
-def build_command(tmp_path, first_app):
+def build_command(dummy_console, tmp_path, first_app):
     command = LinuxSystemBuildCommand(
-        console=Console(),
+        console=dummy_console,
         base_path=tmp_path / "base_path",
         data_path=tmp_path / "briefcase",
         apps={"first": first_app},
@@ -87,8 +86,10 @@ def test_build_app(build_command, first_app, tmp_path):
 def test_build_bootstrap_failed(build_command, first_app, tmp_path):
     """If the bootstrap binary can't be compiled, an error is raised."""
     # Mock a build failure
-    build_command.tools[first_app].app_context.run.side_effect = (
-        subprocess.CalledProcessError(cmd=["make ..."], returncode=-1)
+    build_command.tools[
+        first_app
+    ].app_context.run.side_effect = subprocess.CalledProcessError(
+        cmd=["make ..."], returncode=-1
     )
 
     # Build the app; it will fail
@@ -225,7 +226,7 @@ def test_missing_changelog(build_command, first_app, tmp_path):
     # Build the app; it will fail
     with pytest.raises(
         BriefcaseCommandError,
-        match=r"Your project does not contain a CHANGELOG file.",
+        match=r"Your project does not contain a changelog file.",
     ):
         build_command.build_app(first_app)
 

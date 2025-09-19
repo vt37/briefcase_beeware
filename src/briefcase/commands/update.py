@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import argparse
+
 from briefcase.config import AppConfig
+from briefcase.exceptions import BriefcaseCommandError
 
 from .base import full_options
 from .create import CreateCommand
@@ -14,6 +17,14 @@ class UpdateCommand(CreateCommand):
         self._add_update_options(parser, update=False)
         self._add_test_options(parser, context_label="Update")
 
+        parser.add_argument(
+            "-a",
+            "--app",
+            dest="app_name",
+            help="Name of the app to update (if multiple apps exist in the project)",
+            default=argparse.SUPPRESS,
+        )
+
     def update_app(
         self,
         app: AppConfig,
@@ -21,7 +32,6 @@ class UpdateCommand(CreateCommand):
         update_resources: bool,
         update_support: bool,
         update_stub: bool,
-        test_mode: bool,
         **options,
     ) -> dict | None:
         """Update an existing application bundle.
@@ -31,8 +41,13 @@ class UpdateCommand(CreateCommand):
         :param update_resources: Should extra resources be updated?
         :param update_support: Should app support be updated?
         :param update_stub: Should stub binary be updated?
-        :param test_mode: Should the app be updated in test mode?
         """
+
+        if app.external_package_path:
+            raise BriefcaseCommandError(
+                f"{app.app_name!r} is declared as an external app. External apps "
+                "(apps defining 'external_package_path') cannot be updated."
+            )
 
         if not self.bundle_path(app).exists():
             self.console.error(
@@ -43,11 +58,11 @@ class UpdateCommand(CreateCommand):
         self.verify_app(app)
 
         self.console.info("Updating application code...", prefix=app.app_name)
-        self.install_app_code(app=app, test_mode=test_mode)
+        self.install_app_code(app=app)
 
         if update_requirements:
             self.console.info("Updating requirements...", prefix=app.app_name)
-            self.install_app_requirements(app=app, test_mode=test_mode)
+            self.install_app_requirements(app=app)
 
         if update_resources:
             self.console.info("Updating application resources...", prefix=app.app_name)
@@ -79,6 +94,7 @@ class UpdateCommand(CreateCommand):
     def __call__(
         self,
         app: AppConfig | None = None,
+        app_name: str | None = None,
         update_requirements: bool = False,
         update_resources: bool = False,
         update_support: bool = False,
@@ -88,29 +104,29 @@ class UpdateCommand(CreateCommand):
     ) -> dict | None:
         # Confirm host compatibility, that all required tools are available,
         # and that the app configuration is finalized.
-        self.finalize(app)
+        self.finalize(app, test_mode)
 
-        if app:
+        if app_name:
+            try:
+                apps_to_update = {app_name: self.apps[app_name]}
+            except KeyError:
+                raise BriefcaseCommandError(
+                    f"App '{app_name}' does not exist in this project."
+                )
+        elif app:
+            apps_to_update = {app.app_name: app}
+        else:
+            apps_to_update = self.apps
+
+        state = None
+        for _, app_obj in sorted(apps_to_update.items()):
             state = self.update_app(
-                app,
+                app_obj,
                 update_requirements=update_requirements,
                 update_resources=update_resources,
                 update_support=update_support,
                 update_stub=update_stub,
-                test_mode=test_mode,
-                **options,
+                **full_options(state, options),
             )
-        else:
-            state = None
-            for app_name, app in sorted(self.apps.items()):
-                state = self.update_app(
-                    app,
-                    update_requirements=update_requirements,
-                    update_resources=update_resources,
-                    update_support=update_support,
-                    update_stub=update_stub,
-                    test_mode=test_mode,
-                    **full_options(state, options),
-                )
 
         return state

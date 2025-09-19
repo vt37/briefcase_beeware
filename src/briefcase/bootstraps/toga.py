@@ -5,7 +5,6 @@ class TogaGuiBootstrap(BaseGuiBootstrap):
     def app_source(self):
         return '''\
 import toga
-from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 
 
@@ -51,7 +50,7 @@ test_requires = [
         return """\
 universal_build = true
 requires = [
-    "toga-cocoa~=0.4.7",
+    "toga-cocoa~=0.5.0",
     "std-nslog~=1.0.3",
 ]
 """
@@ -59,7 +58,7 @@ requires = [
     def pyproject_table_linux(self):
         return """\
 requires = [
-    "toga-gtk~=0.4.7",
+    "toga-gtk~=0.5.0",
     # PyGObject 3.52.1 enforces a requirement on libgirepository-2.0-dev. This library
     # isn't available on Debian 12/Ubuntu 22.04. If you don't need to support those (or
     # older) releases, you can remove this version pin. See beeware/toga#3143.
@@ -192,21 +191,21 @@ linuxdeploy_plugins = [
     def pyproject_table_linux_flatpak(self):
         return """\
 flatpak_runtime = "org.gnome.Platform"
-flatpak_runtime_version = "47"
+flatpak_runtime_version = "48"
 flatpak_sdk = "org.gnome.Sdk"
 """
 
     def pyproject_table_windows(self):
         return """\
 requires = [
-    "toga-winforms~=0.4.7",
+    "toga-winforms~=0.5.0",
 ]
 """
 
     def pyproject_table_iOS(self):
         return """\
 requires = [
-    "toga-iOS~=0.4.7",
+    "toga-iOS~=0.5.0",
     "std-nslog~=1.0.3",
 ]
 """
@@ -214,7 +213,7 @@ requires = [
     def pyproject_table_android(self):
         return """\
 requires = [
-    "toga-android~=0.4.7",
+    "toga-android~=0.5.0",
 ]
 
 base_theme = "Theme.MaterialComponents.Light.DarkActionBar"
@@ -231,7 +230,7 @@ build_gradle_dependencies = [
     def pyproject_table_web(self):
         return """\
 requires = [
-    "toga-web~=0.4.7",
+    "toga-web~=0.5.0",
 ]
 style_framework = "Shoelace v2.3"
 """

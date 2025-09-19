@@ -28,15 +28,20 @@ Get started with a hands-on introduction for beginners.
 
 Guides and recipes for common problems and tasks, including how to contribute.
 
-:ref:`Background <background>`
-------------------------------
+:ref:`Topic guides <topics>`
+----------------------------
 
-Explanation and discussion of key topics and concepts.
+Deeper explorations of concepts and issues related to Briefcase usage.
 
 :ref:`Reference <reference>`
 ----------------------------
 
 Technical reference - commands, modules, classes, methods.
+
+:ref:`About Briefcase <about>`
+------------------------------
+
+Frequently Asked Questions, success stories, and other details about Briefcase as a project.
 
 Community
 =========
@@ -47,7 +52,7 @@ Briefcase is part of the `BeeWare suite`_. You can talk to the community through
 
 * `Discord <https://beeware.org/bee/chat/>`__
 
-* The Briefcase `Github Discussions forum <https://github.com/beeware/briefcase/discussions>`__
+* The Briefcase `GitHub Discussions forum <https://github.com/beeware/briefcase/discussions>`__
 
 .. _BeeWare suite: https://beeware.org
 .. _Read The Docs: https://briefcase.readthedocs.io
@@ -59,5 +64,6 @@ Briefcase is part of the `BeeWare suite`_. You can talk to the community through
 
    tutorial/index
    how-to/index
-   background/index
+   topics/index
    reference/index
+   about/index

@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import argparse
 from abc import abstractmethod
 
 from briefcase.config import AppConfig
+from briefcase.exceptions import BriefcaseCommandError
 
 from .base import BaseCommand, full_options
 
@@ -10,6 +12,7 @@ from .base import BaseCommand, full_options
 class PackageCommand(BaseCommand):
     command = "package"
     description = "Package an app for distribution."
+    supports_external_packaging = False
 
     ADHOC_SIGN_HELP = "Ignored; signing is not supported"
     IDENTITY_HELP = "Ignored; signing is not supported"
@@ -45,8 +48,8 @@ class PackageCommand(BaseCommand):
         :param app: The app being packaged
         :param options: Any additional arguments passed to the package command. This is
             required because backends that need to *resume* packaging (e.g.,
-            notarization on macOS), need to ignore the "clean" behavior and preserve
-            the existing artefact.
+            notarization on macOS), need to ignore the "clean" behavior and preserve the
+            existing artefact.
         """
         if self.distribution_path(app).exists():
             self.distribution_path(app).unlink()
@@ -76,10 +79,27 @@ class PackageCommand(BaseCommand):
         :param update: Should the application be updated (and rebuilt) first?
         :param packaging_format: The format of the packaging artefact to create.
         """
-
         template_file = self.bundle_path(app)
         binary_file = self.binary_path(app)
-        if not template_file.exists():
+
+        if app.external_package_path:
+            if not self.supports_external_packaging:
+                raise BriefcaseCommandError(
+                    f"Briefcase cannot package external {self.platform} apps "
+                    f"in {self.output_format} format."
+                )
+
+            self.console.info(
+                f"Packaging external content from {self.package_path(app)}",
+                prefix=app.app_name,
+            )
+
+            # A minimal template is required to provide packaging configuration files
+            # and other metadata. We *always* generate the template to ensure that
+            # packaging metadata is up-to-date. If the app has been packaged before,
+            # it will be necessary to confirm deletion of the old folder.
+            state = self.create_command(app, **options)
+        elif not template_file.exists():
             state = self.create_command(app, **options)
             state = self.build_command(app, **full_options(state, options))
         elif update:
@@ -119,6 +139,14 @@ class PackageCommand(BaseCommand):
 
     def add_options(self, parser):
         parser.add_argument(
+            "-a",
+            "--app",
+            dest="app_name",
+            help="Name of the app to package (if multiple apps exist in the project)",
+            default=argparse.SUPPRESS,
+        )
+
+        parser.add_argument(
             "-u",
             "--update",
             action="store_true",
@@ -151,6 +179,7 @@ class PackageCommand(BaseCommand):
     def __call__(
         self,
         app: AppConfig | None = None,
+        app_name: str | None = None,
         update: bool = False,
         **options,
     ) -> dict | None:
@@ -158,13 +187,24 @@ class PackageCommand(BaseCommand):
         # and that the app configuration is finalized.
         self.finalize(app)
 
-        if app:
-            state = self._package_app(app, update=update, **options)
-        else:
-            state = None
-            for app_name, app in sorted(self.apps.items()):
-                state = self._package_app(
-                    app, update=update, **full_options(state, options)
+        if app_name:
+            try:
+                apps_to_package = {app_name: self.apps[app_name]}
+            except KeyError:
+                raise BriefcaseCommandError(
+                    f"App '{app_name}' does not exist in this project."
                 )
+        elif app:
+            apps_to_package = {app.app_name: app}
+        else:
+            apps_to_package = self.apps
+
+        state = None
+        for _, app_obj in sorted(apps_to_package.items()):
+            state = self._package_app(
+                app_obj,
+                update=update,
+                **full_options(state, options),
+            )
 
         return state
